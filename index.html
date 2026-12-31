@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#c11f35">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="HUST ThS">
+  <title>Cao học HUST — Theo dõi môn học &amp; điểm</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-title">
+      <h1>Cao học HUST — Kỹ thuật Điện tử</h1>
+      <div class="header-sub">Theo dõi môn học, điểm số, CPA mục tiêu, học phí &amp; quy chế ĐHBK Hà Nội</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-head" id="btn-sync" type="button" title="Đồng bộ GitHub Gist &amp; Sao lưu JSON">
+        <span class="sync-dot" id="sync-dot"></span> Đồng bộ
+      </button>
+      <button class="btn-head" id="btn-theme" type="button" title="Đổi giao diện Sáng / Tối">🌓</button>
+    </div>
+  </div>
+</header>
+
+<div class="tabs-bar">
+  <div class="tabs" role="tablist">
+    <button data-t="tracker" aria-pressed="true" type="button">📚 Theo dõi &amp; Điểm</button>
+    <button data-t="goals" aria-pressed="false" type="button">🎯 Mục tiêu &amp; Học phí</button>
+    <button data-t="notes" aria-pressed="false" type="button">📝 Ghi chú quy chế</button>
+    <button data-t="stats" aria-pressed="false" type="button">📊 Thống kê CTĐT</button>
+  </div>
+</div>
+
+<!-- TAB 1: TRACKER -->
+<section id="tracker" class="page container">
+  <div class="kpi-grid">
+    <div class="card">
+      <div class="kpi-label">Tiến độ tín chỉ</div>
+      <div class="kpi-value" id="kpi-credits">0 / 60 TC</div>
+      <div class="kpi-sub" id="kpi-credits-sub">Đã qua 0 • Miễn 0 • Đang học 0</div>
+      <div class="progress-track"><div class="progress-fill" id="kpi-credits-bar" style="width:0%"></div></div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">CPA tích lũy (Hệ 4)</div>
+      <div class="kpi-value" id="kpi-cpa">—</div>
+      <div class="kpi-sub" id="kpi-cpa-sub">Chưa có môn tính CPA</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">GPA kỳ gần nhất</div>
+      <div class="kpi-value" id="kpi-sem-gpa">—</div>
+      <div class="kpi-sub" id="kpi-sem-gpa-sub">Mốc giữ học bổng: ≥ 2,50</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Học phí ước tính</div>
+      <div class="kpi-value" id="kpi-tuition">0 đ</div>
+      <div class="kpi-sub" id="kpi-tuition-sub">0 TCHP (đã trừ môn miễn)</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-row">
+      <div class="field-inline">
+        <label for="sel-module">Mô-đun định hướng:</label>
+        <select id="sel-module">
+          <option value="dt">Kỹ thuật Điện tử (12 TC)</option>
+          <option value="mt">Kỹ thuật Máy tính (12 TC)</option>
+        </select>
+        <label for="sel-mode" style="margin-left:8px">Hệ:</label>
+        <select id="sel-mode">
+          <option value="regular">Chính quy (24 TC/kỳ, 45/năm)</option>
+          <option value="parttime">Vừa làm vừa học (20 TC/kỳ, 30/năm)</option>
+        </select>
+      </div>
+      <div id="module-rule-badge"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="filter-grid">
+      <input type="text" id="filter-search" placeholder="Tìm mã môn, tên môn hoặc ghi chú...">
+      <select id="filter-sem"><option value="all">Tất cả học kỳ</option></select>
+      <select id="filter-status">
+        <option value="all">Mọi trạng thái</option>
+        <option value="studying">Đang học</option>
+        <option value="passed">Đã qua</option>
+        <option value="planned">Chưa học</option>
+        <option value="exempted">Được miễn</option>
+        <option value="extra">Học bổ sung</option>
+        <option value="failed">Dưới C (Học lại)</option>
+      </select>
+      <select id="filter-group">
+        <option value="all">Mọi nhóm môn</option>
+        <option value="chung">Kiến thức chung</option>
+        <option value="nganh_rong">Ngành rộng</option>
+        <option value="bat_buoc">Ngành bắt buộc</option>
+        <option value="tu_chon">Tự chọn chuyên ngành (N)</option>
+        <option value="module_dt">Mô-đun KT Điện tử (M)</option>
+        <option value="module_mt">Mô-đun KT Máy tính (M)</option>
+        <option value="luan_van">Luận văn</option>
+        <option value="bo_sung">Học bổ sung / Khác</option>
+      </select>
+      <button class="btn btn-primary" id="btn-add-course" type="button">+ Thêm môn</button>
+    </div>
+    <div class="filter-sub">
+      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
+        <input type="checkbox" id="chk-show-inactive"> Hiện cả môn thuộc mô-đun còn lại / đã bỏ qua
+      </label>
+      <span>Bấm vào từng môn để nhập điểm, giả lập What-if hoặc ghi chú.</span>
+    </div>
+  </div>
+
+  <div id="course-list" class="course-list"></div>
+</section>
+
+<!-- TAB 2: GOALS & TUITION -->
+<section id="goals" class="page container" hidden>
+  <div class="two-col">
+    <div class="card">
+      <h2 class="section-title">🎯 Hoạch định CPA mục tiêu</h2>
+      <div class="field-inline">
+        <label for="goal-target-input">CPA mục tiêu (thang 4):</label>
+        <input type="number" id="goal-target-input" min="2.0" max="4.0" step="0.05" value="3.20" style="width:92px">
+      </div>
+      <div class="preset-row">
+        <button class="btn btn-sm goal-preset" data-val="2.50" type="button">Khá (2,50)</button>
+        <button class="btn btn-sm goal-preset" data-val="3.20" type="button">Giỏi (3,20)</button>
+        <button class="btn btn-sm goal-preset" data-val="3.60" type="button">Xuất sắc (3,60)</button>
+      </div>
+      <div id="goal-result" class="goal-box"></div>
+
+      <div class="slider-row">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.88rem">
+          <strong>Giả lập tác động Luận văn (15 TC):</strong>
+          <span id="thesis-slider-val" class="badge b-info">8,5 (A • 4,0)</span>
+        </div>
+        <input type="range" id="thesis-slider" min="5.5" max="10" step="0.1" value="8.5">
+        <div id="thesis-impact-result" style="font-size:0.85rem;color:var(--muted);margin-top:4px"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">🧮 Tính nhanh điểm cuối kỳ cần đạt</h2>
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="calc-qt">Điểm quá trình (0–10)</label>
+          <input type="number" id="calc-qt" min="0" max="10" step="0.1" value="8.0">
+        </div>
+        <div class="form-field">
+          <label for="calc-weight">Trọng số QT – CK</label>
+          <select id="calc-weight">
+            <option value="0.3">0,3 – 0,7</option>
+            <option value="0.4">0,4 – 0,6</option>
+          </select>
+        </div>
+      </div>
+      <div id="calc-output" style="margin-top:10px"></div>
+      <p style="font-size:0.8rem;color:var(--muted);margin:8px 0 0">
+        Quy đổi HUST (làm tròn 1 chữ số thập phân): A+ ≥ 9,5 • A ≥ 8,5 • B+ ≥ 8,0 • B ≥ 7,0 • C+ ≥ 6,5 • C ≥ 5,5 (đạt) • dưới 5,5 phải học lại.
+      </p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <div class="section-title">
+      <span>💰 Tổng hợp Học kỳ, Trần tín chỉ &amp; Học phí</span>
+      <div class="field-inline" style="font-weight:400">
+        <label for="tuition-rate">Đơn giá (đ/TCHP):</label>
+        <input type="number" id="tuition-rate" step="10000" min="0" value="720000" style="width:120px">
+      </div>
+    </div>
+    <div id="semester-warnings"></div>
+    <div class="x">
+      <table>
+        <thead>
+          <tr>
+            <th>Học kỳ</th>
+            <th>Số môn</th>
+            <th>Tín chỉ</th>
+            <th>GPA kỳ</th>
+            <th>Học bổng (≥2,5)</th>
+            <th>TCHP</th>
+            <th>Học phí ước tính</th>
+          </tr>
+        </thead>
+        <tbody id="semester-summary-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="section-title">🎓 Kiểm tra điều kiện bảo vệ &amp; tốt nghiệp</h2>
+    <div id="grad-checklist"></div>
+  </div>
+</section>
+
+<!-- TAB 3: NOTES (ORIGINAL CONTENT PRESERVED) -->
+<div class="wrap page" id="notes" hidden>
+  <nav class="notes-nav">
+    <a href="#todo">Việc cần làm</a>
+    <a href="#s2">2. Chương trình</a>
+    <a href="#s3">3. Thời gian</a>
+    <a href="#s4">4. Kế hoạch học</a>
+    <a href="#s5">5. Bổ sung, công nhận</a>
+    <a href="#s6">6. Điểm môn học</a>
+    <a href="#s7">7. Đề tài luận văn</a>
+    <a href="#s8">8. Bảo vệ</a>
+    <a href="#s9">9. Tốt nghiệp</a>
+    <a href="#s10">10. Tạm dừng</a>
+    <a href="#s11">11. Gia hạn, thôi học</a>
+    <a href="#s12">12. Học phí</a>
+    <a href="#s13">13. Học bổng</a>
+    <a href="#lh">Liên hệ</a>
+  </nav>
+  <main>
+    <p class="note">Slide không ghi năm áp dụng. Học phí, quy định, link và người phụ trách có thể đã thay đổi, nên kiểm tra lại với Ban Đào tạo. Bộ ảnh không có mục 1.</p>
+
+    <h2 id="todo">Việc cần làm</h2>
+    <label class="todo-item"><input type="checkbox" class="todo-cb" data-idx="0"> <span>Đăng ký đề tài luận văn ngay <b>học kỳ đầu</b></span></label>
+    <label class="todo-item"><input type="checkbox" class="todo-cb" data-idx="1"> <span>Có quyết định giao đề tài: lập kế hoạch làm luận văn, xin người hướng dẫn đồng ý</span></label>
+    <label class="todo-item"><input type="checkbox" class="todo-cb" data-idx="2"> <span>Đăng ký học phần online trước mỗi đợt học</span></label>
+    <label class="todo-item"><input type="checkbox" class="todo-cb" data-idx="3"> <span>Học bổ sung (nếu có): đăng ký trực tiếp tại P.315-C1</span></label>
+    <label class="todo-item"><input type="checkbox" class="todo-cb" data-idx="4"> <span>Đóng học phí; kiểm tra điều kiện học bổng</span></label>
+    <label class="todo-item"><input type="checkbox" class="todo-cb" data-idx="5"> <span>Đạt yêu cầu ngoại ngữ trước khi bảo vệ</span></label>
+    <label class="todo-item"><input type="checkbox" class="todo-cb" data-idx="6"> <span>Đăng ký thực tập tốt nghiệp ở kỳ cuối (ThS Kỹ thuật)</span></label>
+    <label class="todo-item"><input type="checkbox" class="todo-cb" data-idx="7"> <span>Sau bảo vệ: sửa luận văn và nộp quyển cho thư viện</span></label>
+
+    <h2 id="s2">2. Chương trình đào tạo</h2>
+    <p>Khoảng <b>60 TC</b>. 1 TC = 15 tiết lý thuyết, hoặc 30 tiết thực hành, thí nghiệm, bài tập, thảo luận, tiểu luận.</p>
+    <ul><li>Kiến thức chung: Triết và Tiếng Anh.</li><li>Ngành rộng: 6 TC học tập và 6 TC đồ án đề xuất.</li><li>Kiến thức bắt buộc.</li><li>Tự chọn theo module định hướng.</li><li>Tốt nghiệp: ThS Kỹ thuật gồm 9 TC luận văn và 6 TC thực tập; ThS Khoa học là 15 TC luận văn.</li></ul>
+    <p>Chương trình tích hợp cử nhân – thạc sĩ: được xét công nhận tối đa 12 TC ngành rộng.</p>
+
+    <h2 id="s3">3. Thời gian đào tạo</h2>
+    <p><b>2 năm</b> cho cả định hướng nghiên cứu (ThS Khoa học) và ứng dụng (ThS Kỹ thuật). Đã xong hết học phần thì được gia hạn luận văn 6 hoặc 12 tháng.</p>
+
+    <h2 id="s4">4. Kế hoạch học tập</h2>
+    <p>Mỗi năm 2 học kỳ chính, mỗi kỳ 2 đợt, mỗi đợt 3 tháng.</p>
+    <div class="x"><table><tr><th>Hình thức</th><th>Tối đa mỗi kỳ</th><th>Tối đa mỗi năm</th></tr><tr><td>Chính quy</td><td>24 TC</td><td>45 TC</td></tr><tr><td>Vừa làm vừa học</td><td>20 TC</td><td>30 TC</td></tr></table></div>
+    <ul><li>Lịch học rải đều các tuần. Nếu học tập trung: mỗi học phần không quá 15 giờ giảng một tuần, 4 giờ một ngày.</li><li>Lớp chính quy học trong giờ hành chính.</li><li>Học phần bổ sung không đăng ký online.</li></ul>
+
+    <h2 id="s5">5. Học bổ sung và công nhận tín chỉ</h2>
+    <h3>Học bổ sung</h3>
+    <ul><li>Tốt nghiệp đại học ngành phù hợp: học bổ sung tối đa 15 TC. Danh mục được xác định khi xét hồ sơ, bằng cách đối sánh chương trình đại học.</li><li>Đăng ký tại P.315-C1. Không tính vào CPA và tổng khối lượng toàn khóa.</li></ul>
+    <h3>Công nhận (miễn) tín chỉ</h3>
+    <ul><li>Đã học chương trình thạc sĩ khác hoặc tốt nghiệp kỹ sư chuyên sâu đặc thù (bậc 7): được xét miễn học phần đạt từ C.</li><li>Tích hợp cử nhân – ThS Khoa học đúng ngành của trường: tối đa 12 TC ngành rộng.</li><li>Chuyển từ cơ sở khác (trong hoặc ngoài nước): xét theo kết quả học tại đó.</li><li>Học phần được công nhận không tính vào CPA.</li></ul>
+
+    <h2 id="s6">6. Đánh giá môn học</h2>
+    <ul><li>Trọng số quá trình – cuối kỳ: <b>0,3 – 0,7</b> hoặc <b>0,4 – 0,6</b> theo đề cương.</li><li>Vắng kiểm tra hoặc thi không có lý do: 0 điểm.</li><li>Thang 10, làm tròn 1 chữ số thập phân, rồi đổi sang A, B, C, D; dưới 4,0 là F.</li><li>Đạt khi từ <b>C</b> trở lên. D hoặc F phải học lại, <b>không thi lại</b>.</li></ul>
+
+    <h2 id="s7">7. Đăng ký đề tài luận văn</h2>
+    <ul><li>Bắt buộc đăng ký trong học kỳ đầu; định hướng nghiên cứu phải <b>hoàn thành</b> việc đăng ký trong kỳ này. Nộp tại Trường/Khoa quản ngành.</li><li>Cách 1: chọn đề tài và người hướng dẫn trong danh mục.</li><li>Cách 2: tự đề xuất tên đề tài, đề cương chi tiết và người hướng dẫn.</li><li>ĐHBK ra quyết định giao đề tài; không được duyệt thì đăng ký lại.</li></ul>
+
+    <h2 id="s8">8. Điều kiện bảo vệ luận văn</h2>
+    <ul><li>Xong chương trình, CPA từ C trở lên; đạt ngoại ngữ.</li><li>Nộp hồ sơ đúng hạn; ít nhất 1 phản biện đồng ý cho bảo vệ.</li><li>Không đang bị kỷ luật từ cảnh cáo trở lên hoặc bị truy cứu hình sự.</li><li>Không bị khiếu nại, tố cáo về nội dung khoa học.</li><li>Luận văn đạt khi hội đồng chấm từ <b>5,5 (C)</b>.</li></ul>
+
+    <h2 id="s9">9. Tốt nghiệp và cấp bằng</h2>
+    <ul><li>Luận văn đạt, đã nộp quyển chỉnh sửa cho thư viện; không bị truy cứu hình sự, kỷ luật, đình chỉ.</li><li>CPA tính mọi học phần đã học và luận văn, không tính học phần được miễn.</li><li>Quyết định tốt nghiệp và cấp bằng trong 3 tháng kể từ khi đủ điều kiện và xong nghĩa vụ.</li><li>Không tốt nghiệp: được đề nghị cấp chứng nhận học phần đã tích lũy.</li></ul>
+    <div class="x"><table><tr><th>CPA</th><td>2,0–2,49</td><td>2,5–3,19</td><td>3,2–3,59</td><td>3,6–4,0</td></tr><tr><th>Xếp loại</th><td>Trung bình</td><td>Khá</td><td>Giỏi</td><td>Xuất sắc</td></tr></table></div>
+
+    <h2 id="s10">10. Tạm dừng và học tiếp</h2>
+    <ul><li>Được tạm dừng khi: vào lực lượng vũ trang hoặc làm nghĩa vụ quốc gia, quốc tế; ốm, sinh con, tai nạn điều trị dài (có bệnh án); hoặc nhu cầu cá nhân.</li><li>Nhu cầu cá nhân: đã học ít nhất 1 kỳ, nghỉ tối đa 12 tháng, <b>tính vào thời gian học</b>.</li><li>Học lại: nộp đơn chậm nhất 1 tuần trước kỳ mới; trường hợp nghĩa vụ kèm giấy xác nhận hoàn thành.</li></ul>
+
+    <h2 id="s11">11. Gia hạn, thôi học</h2>
+    <ul><li>Chậm tiến độ phải xin gia hạn.</li><li>Có thể tự xin thôi học; đã có quyết định thì không được nhận lại.</li><li><b>Buộc thôi học</b> nếu: quá thời gian cho phép hoặc không còn khả năng tốt nghiệp đúng hạn; không đăng ký học 2 kỳ liên tiếp; bị truy cứu hình sự hoặc vi phạm quy chế học tập, thi.</li></ul>
+
+    <h2 id="s12">12. Học phí</h2>
+    <p>Kỳ đầu: kỹ thuật, công nghệ <b>720.000đ</b>/TCHP; kinh tế <b>780.000đ</b>/TCHP. Các kỳ sau có thể tăng. TCHP quy định theo từng môn; môn được miễn không đóng.</p>
+    <p>Luận văn chia đóng 2 kỳ. Số tiền dưới đây là ước tính theo đơn giá kỳ đầu:</p>
+    <div class="x"><table><tr><th>Luận văn</th><th>Kỹ thuật, công nghệ</th><th>Kinh tế</th></tr><tr><td>ThS Khoa học: 15 TC = 22,5 TCHP</td><td>16.200.000đ</td><td>17.550.000đ</td></tr><tr><td>ThS Kỹ thuật: 9 TC = 13,5 TCHP</td><td>9.720.000đ</td><td>10.530.000đ</td></tr></table></div>
+
+    <h2 id="s13">13. Học bổng</h2>
+    <p>Điều kiện chung cho người học đại học chính quy tại trường: học tích hợp cử nhân – ThS Khoa học, hoặc học ThS Khoa học ngay sau đại học.</p>
+    <div class="x"><table><tr><th>Mức</th><th>Đối tượng và tiêu chí (được xem xét)</th></tr>
+    <tr><td><b>1: 100%</b></td><td>Cựu sinh viên trường: CPA đại học từ 3,2; hoặc tác giả chính 1 bài ISI; hoặc tác giả chính 2 bài Scopus. Bài báo ghi địa chỉ Trường.</td></tr>
+    <tr><td><b>2: 50%</b></td><td>Cựu sinh viên trường: CPA từ 2,8; hoặc tác giả chính 1 bài Scopus ghi địa chỉ ĐHBK HN.</td></tr>
+    <tr><td><b>2: 50%</b></td><td>Tốt nghiệp chính quy trường khác không quá 1 năm: CPA từ 3,2 hoặc bằng loại giỏi trở lên.</td></tr></table></div>
+    <p><b>Duy trì:</b> đúng tiến độ, có đánh giá của giáo viên hướng dẫn, đạt mọi học phần đăng ký, GPA kỳ từ 2,5.</p>
+
+    <h2 id="lh">Liên hệ: Phòng 315, nhà C1</h2>
+    <p>Đăng ký học: <a href="https://dkhsdh.hust.edu.vn" target="_blank" rel="noopener">dkhsdh.hust.edu.vn</a><br>Thông tin sau đại học: <a href="http://sdh.hust.edu.vn" target="_blank" rel="noopener">sdh.hust.edu.vn</a><br>Điện thoại chung: (024) 38692115. Email ghi đúng như trên slide (không có phần đuôi).</p>
+    <div class="x"><table><tr><th>Cán bộ</th><th>Phụ trách</th><th>Email, máy lẻ</th></tr>
+    <tr><td>Nguyễn Huy Hùng</td><td>Đăng ký học, kế hoạch, TKB, phòng học, thẻ học viên, học bổ sung, hồ sơ nhập học, lưu trữ, cơ sở vật chất, website, giáo trình, khối lượng giảng dạy</td><td>hung.nguyenhuy, 116</td></tr>
+    <tr><td>Lê Minh Thuyết</td><td>Thôi học, tạm dừng, học tiếp, tốt nghiệp, in bằng, học phí sau đại học, phần mềm, thống kê</td><td>thuyet.leminh, 103 (số bị che một phần)</td></tr>
+    <tr><td>Đỗ Thúy Lan</td><td>Khóa chẵn: hồ sơ, điểm, xác nhận, hoãn thi, đề tài, hồ sơ bảo vệ. Học phần Triết</td><td>lan.dothuy, 109</td></tr>
+    <tr><td>Lê Thu Giang</td><td>Khóa lẻ: hồ sơ, điểm, xác nhận, hoãn thi, đề tài, hồ sơ bảo vệ</td><td>giang.lethu1, 108</td></tr>
+    <tr><td>Đinh Thị Quyên</td><td>Hợp đồng đào tạo, thanh quyết toán, thống kê phát bằng, văn phòng phẩm, thanh toán giáo trình và CTĐT</td><td>quyen.dinhthi, 105</td></tr></table></div>
+  </main>
+</div>
+
+<!-- TAB 4: CURRICULUM STATS (ORIGINAL CONTENT PRESERVED) -->
+<main id="stats" class="page container" hidden>
+  <p class="note">Chương trình tích hợp Cử nhân – Thạc sĩ khoa học <b>Kỹ thuật Điện tử</b>, QĐ 1093/QĐ-ĐHBK-ĐT ngày 10/06/2022. Thời gian 5,5 năm. Mã ngành 7520207 (CN), 8520203 (ThS).</p>
+  <h2>Tổng tín chỉ</h2>
+  <p>Toàn khóa tích hợp <b>180 TC</b>. Cử nhân 132 TC, thạc sĩ 60 TC, trong đó 12 TC được công nhận chung (132 + 60 − 12 = 180).</p>
+  <h2>Bậc cử nhân: 132 TC</h2>
+  <div class="x"><table><tr><th>Khối</th><th>Thành phần</th><th>TC</th></tr><tr><td>Đại cương (51)</td><td>Toán và khoa học cơ bản</td><td>32</td></tr><tr><td></td><td>Lý luận chính trị, pháp luật</td><td>13</td></tr><tr><td></td><td>Tiếng Anh</td><td>6</td></tr><tr><td>Chuyên nghiệp (81)</td><td>Cơ sở và cốt lõi ngành</td><td>49</td></tr><tr><td></td><td>Kiến thức bổ trợ</td><td>9</td></tr><tr><td></td><td>Tự chọn theo mô-đun</td><td>15</td></tr><tr><td></td><td>Đồ án nghiên cứu</td><td>8</td></tr></table></div>
+  <p>GDTC và GD QP-AN không tính trong 132 TC.</p>
+  <h2>Bậc thạc sĩ: 60 TC</h2>
+  <div class="bar"><span>Tự chọn + mô-đun</span><i style="width:100%"></i><em>16 TC</em></div>
+  <div class="bar"><span>Luận văn</span><i style="width:94%"></i><em>15 TC</em></div>
+  <div class="bar"><span>Ngành bắt buộc</span><i style="width:88%"></i><em>14 TC</em></div>
+  <div class="bar"><span>Ngành rộng</span><i style="width:75%"></i><em>12 TC</em></div>
+  <div class="bar"><span>Kiến thức chung</span><i style="width:19%"></i><em>3 TC</em></div>
+  <h2>Phân loại môn học thạc sĩ</h2>
+  <div class="x"><table><tr><th>Nhóm</th><th>Số môn liệt kê</th><th>TC liệt kê</th><th>TC cần học</th></tr><tr><td>Kiến thức chung</td><td>2</td><td>3</td><td>3</td></tr><tr><td>Ngành rộng</td><td>3</td><td>12</td><td>12</td></tr><tr><td>Ngành bắt buộc</td><td>5</td><td>14</td><td>14</td></tr><tr><td>Tự chọn chuyên ngành (N)</td><td>4</td><td>9</td><td>4–7</td></tr><tr><td>Mô-đun Kỹ thuật Điện tử (M)</td><td>5</td><td>12</td><td>9–12 (M + N = 16)</td></tr><tr><td>Mô-đun Kỹ thuật Máy tính (M)</td><td>5</td><td>12</td><td>9–12 (M + N = 16)</td></tr><tr><td>Luận văn</td><td>1</td><td>15</td><td>15</td></tr></table></div>
+  <p>Danh mục có 25 dòng, tương ứng <b>24 mã môn khác nhau</b> (ET4361 nằm ở cả hai mô-đun). Số TC liệt kê lớn hơn 60 vì phần tự chọn không phải học hết.</p>
+  <p class="note">Lưu ý khi chọn môn: tài liệu yêu cầu đã chọn mô-đun thì học hết mô-đun đó. Mỗi mô-đun có 12 TC, nên suy ra M = 12 và N = 4 (hai môn 2 TC trong ET6251, ET6231, ET6021). Đây là suy luận từ bảng, nên hỏi lại Ban Đào tạo.</p>
+  <h2>Danh sách môn gốc</h2>
+  <details open><summary>Kiến thức chung: 2 môn</summary><div class="x"><table><tr><th>Mã</th><th>Tên học phần</th><th>TC</th></tr><tr><td>SS6010</td><td>Triết học</td><td>3</td></tr><tr><td>FL6010</td><td>Tiếng Anh (tự học)</td><td>0</td></tr></table></div></details>
+  <details open><summary>Ngành rộng: 3 môn</summary><div class="x"><table><tr><th>Mã</th><th>Tên học phần</th><th>TC</th></tr><tr><td>ET4230</td><td>Mạng máy tính</td><td>3</td></tr><tr><td>ET4291</td><td>Hệ điều hành</td><td>3</td></tr><tr><td>DX6000</td><td>Đồ án đề xuất</td><td>6</td></tr></table></div></details>
+  <details open><summary>Ngành bắt buộc: 5 môn</summary><div class="x"><table><tr><th>Mã</th><th>Tên học phần</th><th>TC</th></tr><tr><td>ET6500</td><td>Phương pháp luận nghiên cứu khoa học</td><td>2</td></tr><tr><td>ET6530</td><td>Thị giác máy tính</td><td>3</td></tr><tr><td>ET6472</td><td>Trí tuệ nhân tạo và ứng dụng</td><td>3</td></tr><tr><td>ET6510</td><td>Chuyên đề nghiên cứu 1</td><td>3</td></tr><tr><td>ET6520</td><td>Chuyên đề nghiên cứu 2</td><td>3</td></tr></table></div></details>
+  <details open><summary>Tự chọn chuyên ngành (N): 4 môn</summary><div class="x"><table><tr><th>Mã</th><th>Tên học phần</th><th>TC</th></tr><tr><td>ET6251</td><td>Kiểm tra thiết kế phần cứng số</td><td>2</td></tr><tr><td>ET6231</td><td>Lập trình song song</td><td>2</td></tr><tr><td>ET4700</td><td>Mạng phức và ứng dụng</td><td>3</td></tr><tr><td>ET6021</td><td>Xử lý tín hiệu số nâng cao</td><td>2</td></tr></table></div></details>
+  <details open><summary>Mô-đun Kỹ thuật Điện tử (M): 5 môn</summary><div class="x"><table><tr><th>Mã</th><th>Tên học phần</th><th>TC</th></tr><tr><td>ET4611</td><td>Điện tử công suất</td><td>2</td></tr><tr><td>ET4031</td><td>Thiết kế, tổng hợp hệ thống số</td><td>2</td></tr><tr><td>ET4340</td><td>Thiết kế VLSI</td><td>3</td></tr><tr><td>ET4361</td><td>Thiết kế hệ nhúng</td><td>3</td></tr><tr><td>ET4032</td><td>Thiết kế IC tương tự</td><td>2</td></tr></table></div></details>
+  <details open><summary>Mô-đun Kỹ thuật Máy tính (M): 5 môn</summary><div class="x"><table><tr><th>Mã</th><th>Tên học phần</th><th>TC</th></tr><tr><td>ET4041</td><td>Kiến trúc máy tính</td><td>2</td></tr><tr><td>ET4710</td><td>Lập trình ứng dụng di động</td><td>2</td></tr><tr><td>ET4430</td><td>Lập trình nâng cao</td><td>2</td></tr><tr><td>ET4060</td><td>Phân tích và thiết kế hướng đối tượng</td><td>3</td></tr><tr><td>ET4361</td><td>Thiết kế hệ nhúng</td><td>3</td></tr></table></div></details>
+  <details open><summary>Luận văn: 1 môn</summary><div class="x"><table><tr><th>Mã</th><th>Tên học phần</th><th>TC</th></tr><tr><td>LV6001</td><td>Luận văn thạc sĩ khoa học</td><td>15</td></tr></table></div></details>
+</main>
+
+<!-- MODAL: EDIT / ADD COURSE -->
+<div id="course-modal" class="modal-backdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3 id="cm-title">Chi tiết học phần</h3>
+      <button class="btn btn-sm" id="cm-close" type="button">✕</button>
+    </div>
+    <input type="hidden" id="cm-id">
+    <div class="form-grid">
+      <div class="form-field">
+        <label for="cm-code">Mã học phần</label>
+        <input type="text" id="cm-code" placeholder="VD: ET6530">
+      </div>
+      <div class="form-field">
+        <label for="cm-group">Nhóm môn</label>
+        <select id="cm-group">
+          <option value="chung">Kiến thức chung</option>
+          <option value="nganh_rong">Ngành rộng</option>
+          <option value="bat_buoc">Ngành bắt buộc</option>
+          <option value="tu_chon">Tự chọn chuyên ngành (N)</option>
+          <option value="module_dt">Mô-đun KT Điện tử (M)</option>
+          <option value="module_mt">Mô-đun KT Máy tính (M)</option>
+          <option value="luan_van">Luận văn</option>
+          <option value="bo_sung">Học bổ sung / Khác</option>
+        </select>
+      </div>
+      <div class="form-field full">
+        <label for="cm-name">Tên học phần</label>
+        <input type="text" id="cm-name" placeholder="Tên môn học">
+      </div>
+      <div class="form-field">
+        <label for="cm-tc">Số tín chỉ (TC)</label>
+        <input type="number" id="cm-tc" min="0" max="20" step="1">
+      </div>
+      <div class="form-field">
+        <label for="cm-tchp">Tín chỉ học phí (TCHP)</label>
+        <input type="number" id="cm-tchp" min="0" max="30" step="0.5">
+      </div>
+      <div class="form-field">
+        <label for="cm-status">Trạng thái</label>
+        <select id="cm-status">
+          <option value="planned">Chưa học</option>
+          <option value="studying">Đang học</option>
+          <option value="passed">Đã qua</option>
+          <option value="exempted">Được miễn (công nhận TC, 0 CPA)</option>
+          <option value="extra">Học bổ sung (không tính TC &amp; CPA)</option>
+          <option value="skipped">Không chọn (tự chọn / mô-đun khác)</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="cm-sem">Học kỳ / Đợt</label>
+        <input type="text" id="cm-sem" list="sem-datalist" placeholder="VD: 2026.1">
+        <datalist id="sem-datalist">
+          <option value="2026.1"></option>
+          <option value="2026.2"></option>
+          <option value="2027.1"></option>
+          <option value="2027.2"></option>
+          <option value="2028.1"></option>
+        </datalist>
+      </div>
+      <div class="form-field">
+        <label for="cm-weight">Trọng số QT – CK</label>
+        <select id="cm-weight">
+          <option value="0.3">0,3 – 0,7</option>
+          <option value="0.4">0,4 – 0,6</option>
+          <option value="0">100% Điểm tổng / Hội đồng</option>
+        </select>
+      </div>
+      <div class="form-field" style="justify-content:flex-end">
+        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:8px 0">
+          <input type="checkbox" id="cm-whatif"> Điểm giả lập (What-if)
+        </label>
+      </div>
+      <div class="form-field" id="cm-qt-wrap">
+        <label for="cm-qt">Điểm quá trình (0–10)</label>
+        <input type="number" id="cm-qt" min="0" max="10" step="0.1" placeholder="Để trống nếu chưa có">
+      </div>
+      <div class="form-field">
+        <label for="cm-ck" id="cm-ck-label">Điểm cuối kỳ (0–10)</label>
+        <input type="number" id="cm-ck" min="0" max="10" step="0.1" placeholder="Để trống nếu chưa có">
+      </div>
+      <div class="form-field full">
+        <div id="cm-preview" class="preview-box"></div>
+      </div>
+      <div class="form-field full">
+        <label for="cm-note">Ghi chú (giảng viên, lịch thi, link Teams/tài liệu...)</label>
+        <textarea id="cm-note" rows="3" placeholder="VD: TS. Nguyễn Văn A • Lịch thi: ... • https://..."></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-danger btn-sm" id="cm-delete" type="button">Xóa môn</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn" id="cm-cancel" type="button">Hủy</button>
+        <button class="btn btn-primary" id="cm-save" type="button">Lưu thay đổi</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: SYNC & BACKUP -->
+<div id="sync-modal" class="modal-backdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3>☁️ Đồng bộ đa thiết bị &amp; Sao lưu</h3>
+      <button class="btn btn-sm" id="sync-close" type="button">✕</button>
+    </div>
+
+    <div class="note" style="font-size:0.86rem;margin-bottom:12px">
+      Dữ liệu luôn tự động lưu trên máy hiện tại (<code>localStorage</code>). Để đồng bộ giữa <b>điện thoại và máy tính</b> miễn phí &amp; riêng tư, bạn chỉ cần tạo 1 <b>GitHub Personal Access Token (Classic)</b> tích duy nhất quyền <code>gist</code> rồi dán vào đây.
+    </div>
+
+    <div class="form-grid">
+      <div class="form-field full">
+        <label for="sync-token">GitHub Personal Access Token (chỉ lưu trên trình duyệt của bạn)</label>
+        <input type="password" id="sync-token" placeholder="ghp_...">
+      </div>
+      <div class="form-field full">
+        <label for="sync-gist-id">Gist ID (để trống sẽ tự tìm hoặc tạo mới Private Gist)</label>
+        <input type="text" id="sync-gist-id" placeholder="Tự động nhận diện">
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <button class="btn btn-primary" id="btn-gist-push" type="button">⬆️ Đẩy lên GitHub Gist</button>
+      <button class="btn" id="btn-gist-pull" type="button">⬇️ Tải từ GitHub Gist</button>
+    </div>
+    <div id="sync-status-msg" style="font-size:0.84rem;color:var(--muted);margin-top:8px"></div>
+
+    <hr style="border:none;border-top:1px solid var(--line);margin:16px 0">
+
+    <div style="font-weight:600;margin-bottom:8px;font-size:0.92rem">Sao lưu ngoại tuyến (File JSON)</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-sm" id="btn-export-json" type="button">📥 Xuất file JSON</button>
+      <button class="btn btn-sm" id="btn-import-json" type="button">📤 Nhập file JSON</button>
+      <input type="file" id="import-file-input" accept="application/json" hidden>
+      <button class="btn btn-danger btn-sm" id="btn-reset-data" type="button" style="margin-left:auto">Khôi phục mặc định</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="./app.js"></script>
+</body>
+</html>

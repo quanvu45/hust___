@@ -1,0 +1,18 @@
+{
+  "name": "Cao học HUST — Theo dõi môn & điểm",
+  "short_name": "HUST ThS",
+  "description": "Ứng dụng theo dõi môn học, điểm số, CPA mục tiêu, học phí và quy chế cao học ĐH Bách khoa Hà Nội.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#c11f35",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
